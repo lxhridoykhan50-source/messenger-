@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Messenger Pro</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background:#f3f4f6;
+    margin:0;
+    transition:background 0.3s, color 0.3s;
+  }
+  .dark {
+    background:#111827;
+    color:#f3f4f6;
+  }
+  .box {
+    max-width:420px; 
+    margin:50px auto; 
+    background:#fff; 
+    padding:20px; 
+    border-radius:12px; 
+    box-shadow:0 0 10px rgba(0,0,0,0.1);
+    transition:background 0.3s, color 0.3s;
+  }
+  .dark .box {
+    background:#1f2937;
+    color:#f3f4f6;
+  }
+  h2 {text-align:center; color:#2563eb; margin-bottom:20px;}
+  input {
+    width:100%; padding:10px; margin:8px 0;
+    border:1px solid #ccc; border-radius:6px;
+    background:inherit; color:inherit;
+  }
+  button {
+    width:100%; padding:10px; margin-top:5px;
+    border:none; background:#2563eb; color:#fff;
+    font-weight:bold; border-radius:6px; cursor:pointer;
+    transition:opacity 0.2s;
+  }
+  button:hover {opacity:0.9;}
+  .messages {
+    height:320px; overflow-y:auto;
+    border:1px solid #ddd; padding:10px; margin-bottom:10px;
+    background:#fafafa; border-radius:6px;
+  }
+  .dark .messages {
+    background:#374151; border-color:#555;
+  }
+  .msg {
+    margin-bottom:10px; padding:8px; border-radius:8px;
+    max-width:85%; display:inline-block; position:relative;
+  }
+  .me {background:#dbeafe; text-align:right; float:right; clear:both;}
+  .other {background:#e5e7eb; text-align:left; float:left; clear:both;}
+  .dark .me {background:#1d4ed8;}
+  .dark .other {background:#4b5563;}
+  .time {font-size:11px; color:#555;}
+  .dark .time {color:#ccc;}
+  .delBtn {
+    position:absolute; top:-8px; right:-8px;
+    background:#ef4444; color:white; border:none;
+    border-radius:50%; font-size:12px; cursor:pointer;
+    width:20px; height:20px;
+  }
+  .clearBtns {display:flex; justify-content:space-between; gap:8px;}
+  .clearBtns button {flex:1; background:#6b7280;}
+  .clearBtns button:nth-child(2){background:#dc2626;}
+  .toggleMode {
+    background:#111827; color:white;
+    margin-top:8px; border:none; border-radius:6px;
+  }
+</style>
+</head>
+<body>
+
+<!-- 🔐 Secret Code Box -->
+<div id="codeBox" class="box">
+  <h2>🔐 Secret Access</h2>
+  <input type="password" id="secretCode" placeholder="সিক্রেট কোড লিখুন">
+  <button onclick="checkCode()">প্রবেশ করুন</button>
+</div>
+
+<!-- 👤 Name Box -->
+<div id="nameBox" class="box" style="display:none;">
+  <h2>👤 আপনার নাম লিখুন</h2>
+  <input type="text" id="userName" placeholder="যেমনঃ example">
+  <button onclick="setName()">চ্যাট শুরু করুন</button>
+</div>
+
+<!-- 💬 Chat Box -->
+<div id="chatBox" class="box" style="display:none;">
+  <h2>💬 Smart Messenger</h2>
+  <div class="messages" id="messages"></div>
+  <input type="text" id="msgInput" placeholder="আপনার মেসেজ লিখুন...">
+  <button onclick="sendMsg()">📨 পাঠান</button>
+  
+  <div class="clearBtns">
+    <button onclick="clearMyChat()">🧹 Clear Only Me</button>
+    <button onclick="clearEveryone()">🔥 Clear Everyone</button>
+  </div>
+
+  <button class="toggleMode" onclick="toggleDark()">🌙 ডার্ক মোড</button>
+  <button style="background:#2563eb;margin-top:10px;" onclick="logout()">🚪 বের হন</button>
+</div>
+
+<audio id="notifySound" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_ef6a2a3b59.mp3?filename=notification-1-126517.mp3"></audio>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getDatabase, ref, push, onValue, remove, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+  // ===== Firebase Config =====
+  const firebaseConfig = {
+    apiKey: "AIzaSyDI5sQSiaX71auqXzZeVo_qAg_FKi6ZJLY",
+    authDomain: "my-app-a1e05.firebaseapp.com",
+    databaseURL: "https://my-app-a1e05-default-rtdb.firebaseio.com",
+    projectId: "my-app-a1e05",
+    storageBucket: "my-app-a1e05.firebasestorage.app",
+    messagingSenderId: "976679185393",
+    appId: "1:976679185393:web:c018991df3bf87d48ab250",
+    measurementId: "G-8RFBTMQJLX"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  const SECRET = "199234";
+  const codeBox = document.getElementById("codeBox");
+  const nameBox = document.getElementById("nameBox");
+  const chatBox = document.getElementById("chatBox");
+  const messages = document.getElementById("messages");
+  const msgInput = document.getElementById("msgInput");
+  const sound = document.getElementById("notifySound");
+
+  let user = localStorage.getItem("smartUser") || "";
+  let lastMsgCount = 0;
+
+  // ===== Auto-login if name saved =====
+  if(user){
+    codeBox.style.display="none";
+    chatBox.style.display="block";
+    loadMessages();
+  }
+
+  // ===== Secret Code Check =====
+  window.checkCode = () => {
+    const code = document.getElementById("secretCode").value.trim();
+    if (code === SECRET) {
+      codeBox.style.display = "none";
+      nameBox.style.display = "block";
+    } else {
+      alert("❌ ভুল সিক্রেট কোড!");
+    }
+  };
+
+  // ===== Set Name =====
+  window.setName = () => {
+    const name = document.getElementById("userName").value.trim();
+    if (!name) return alert("নাম লিখুন!");
+    user = name;
+    localStorage.setItem("smartUser", name);
+    nameBox.style.display = "none";
+    chatBox.style.display = "block";
+    loadMessages();
+  };
+
+  // ===== Send Message =====
+  window.sendMsg = async () => {
+    const text = msgInput.value.trim();
+    if (!text) return;
+    const msgRef = ref(db, "messages");
+    await push(msgRef, {
+      user,
+      text,
+      time: new Date().toLocaleTimeString(),
+      createdAt: serverTimestamp()
+    });
+    msgInput.value = "";
+  };
+
+  // ===== Delete Single Message =====
+  window.deleteMsg = async (id) => {
+    if (confirm("🗑️ আপনি কি এই মেসেজটি সবার কাছ থেকে মুছে ফেলতে চান?")) {
+      const msgRef = ref(db, "messages/" + id);
+      await remove(msgRef);
+    }
+  };
+
+  // ===== Load Messages =====
+  function loadMessages() {
+    const msgRef = ref(db, "messages");
+    onValue(msgRef, (snapshot) => {
+      const total = snapshot.size;
+      if(total > lastMsgCount && lastMsgCount!==0) sound.play();
+      lastMsgCount = total;
+
+      messages.innerHTML = "";
+      snapshot.forEach(child => {
+        const key = child.key;
+        const d = child.val();
+        const div = document.createElement("div");
+        div.classList.add("msg");
+        div.classList.add(d.user === user ? "me" : "other");
+        div.innerHTML = `
+          <div><b>${d.user}:</b> ${d.text}</div>
+          <div class="time">${d.time || ""}</div>
+        `;
+        if (d.user === user) {
+          const delBtn = document.createElement("button");
+          delBtn.innerText = "×";
+          delBtn.className = "delBtn";
+          delBtn.onclick = () => deleteMsg(key);
+          div.appendChild(delBtn);
+        }
+        messages.appendChild(div);
+      });
+      messages.scrollTop = messages.scrollHeight;
+    });
+  }
+
+  // ===== Clear Only Me =====
+  window.clearMyChat = () => {
+    if (confirm("🧹 আপনি কি নিজের স্ক্রিন থেকে সব মেসেজ মুছে ফেলতে চান?")) {
+      messages.innerHTML = "";
+    }
+  };
+
+  // ===== Clear Everyone =====
+  window.clearEveryone = async () => {
+    if (confirm("🔥 আপনি কি সবার কাছ থেকে সমস্ত চ্যাট ডিলিট করতে চান?")) {
+      const msgRef = ref(db, "messages");
+      await remove(msgRef);
+      messages.innerHTML = "";
+    }
+  };
+
+  // ===== Logout =====
+  window.logout = () => {
+    localStorage.removeItem("smartUser");
+    chatBox.style.display = "none";
+    nameBox.style.display = "none";
+    codeBox.style.display = "block";
+    document.getElementById("secretCode").value = "";
+    user = "";
+  };
+
+  // ===== Dark Mode Toggle =====
+  window.toggleDark = () => {
+    document.body.classList.toggle("dark");
+  };
+</script>
+</body>
+</html>
