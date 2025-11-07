@@ -3,107 +3,74 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Smart Messenger Pro</title>
+<title>Smart Messenger Admin Panel</title>
 <style>
   body {
     font-family: Arial, sans-serif;
     background:#f3f4f6;
-    margin:0;
-    transition:background 0.3s, color 0.3s;
+    margin:0; padding:0;
   }
-  .dark {background:#111827; color:#f3f4f6;}
   .box {
-    max-width:420px; margin:50px auto; background:#fff; padding:20px;
-    border-radius:12px; box-shadow:0 0 10px rgba(0,0,0,0.1);
-    transition:background 0.3s, color 0.3s;
+    max-width:450px; margin:50px auto; background:#fff;
+    padding:20px; border-radius:10px; box-shadow:0 0 8px rgba(0,0,0,0.1);
   }
-  .dark .box {background:#1f2937; color:#f3f4f6;}
-  h2 {text-align:center; color:#2563eb; margin-bottom:20px;}
+  h2 {text-align:center; color:#2563eb;}
   input,button {
-    width:100%; padding:10px; margin:6px 0;
+    width:100%; padding:10px; margin:8px 0;
     border-radius:6px; font-size:15px;
   }
-  input {
-    border:1px solid #ccc;
-    background:inherit; color:inherit;
-  }
+  input {border:1px solid #ccc;}
   button {
     border:none; background:#2563eb; color:#fff;
-    font-weight:bold; cursor:pointer; transition:opacity .2s;
+    font-weight:bold; cursor:pointer;
   }
-  button:hover {opacity:.9;}
-  .messages {
-    height:300px; overflow-y:auto; border:1px solid #ddd;
-    padding:10px; border-radius:6px; background:#fafafa;
+  button:hover {opacity:0.9;}
+  .msg-box {
+    border:1px solid #ddd; border-radius:6px;
+    height:300px; overflow-y:auto; padding:10px; background:#fafafa;
   }
-  .dark .messages {background:#374151; border-color:#555;}
-  .msg {margin-bottom:10px; padding:8px; border-radius:8px; max-width:85%; display:inline-block; position:relative;}
-  .me {background:#dbeafe; text-align:right; float:right; clear:both;}
-  .other {background:#e5e7eb; text-align:left; float:left; clear:both;}
-  .dark .me {background:#1d4ed8;}
-  .dark .other {background:#4b5563;}
-  .time {font-size:11px; color:#555;}
-  .dark .time {color:#ccc;}
-  .delBtn {
-    position:absolute; top:-8px; right:-8px; background:#ef4444; color:#fff;
-    border:none; border-radius:50%; font-size:12px; width:20px; height:20px; cursor:pointer;
+  .msg {
+    padding:6px; margin-bottom:6px; border-radius:6px;
+    background:#e5e7eb;
   }
-  .clearBtns {display:flex; justify-content:space-between; gap:8px;}
-  .clearBtns button {flex:1; background:#6b7280;}
-  .clearBtns button:nth-child(2){background:#dc2626;}
-  .toggleMode {background:#111827; color:white; margin-top:8px;}
-  .online-box {margin:10px 0; padding:10px; border-radius:6px; background:#e5e7eb;}
-  .dark .online-box {background:#4b5563;}
-  .typing {font-size:13px; color:#10b981; margin-top:4px;}
+  .msg b {color:#2563eb;}
+  .controls button {margin:5px 0;}
+  .logout {background:#dc2626;}
 </style>
 </head>
 <body>
 
-<!-- 🔐 Secret Code Box -->
-<div id="codeBox" class="box">
-  <h2>🔐 Secret Access</h2>
-  <input type="password" id="secretCode" placeholder="সিক্রেট কোড লিখুন">
-  <button onclick="checkCode()">প্রবেশ করুন</button>
+<!-- 🔐 Admin Login -->
+<div id="loginBox" class="box">
+  <h2>🔐 Admin Login</h2>
+  <input type="email" id="adminEmail" placeholder="ইমেইল লিখুন">
+  <input type="password" id="adminPass" placeholder="পাসওয়ার্ড লিখুন">
+  <button onclick="adminLogin()">প্রবেশ করুন</button>
 </div>
 
-<!-- 👤 Name Box -->
-<div id="nameBox" class="box" style="display:none;">
-  <h2>👤 আপনার নাম লিখুন</h2>
-  <input type="text" id="userName" placeholder="যেমনঃ example">
-  <button onclick="setName()">চ্যাট শুরু করুন</button>
-</div>
+<!-- 🧭 Admin Dashboard -->
+<div id="adminBox" class="box" style="display:none;">
+  <h2>🧭 Smart Messenger Admin</h2>
 
-<!-- 💬 Chat Box -->
-<div id="chatBox" class="box" style="display:none;">
-  <h2>💬 Smart Messenger</h2>
-
-  <div class="online-box">
-    <b>🟢 অনলাইনে:</b>
-    <ul id="onlineUsers" style="list-style:none; padding:0; margin:5px 0 0;"></ul>
+  <div class="controls">
+    <button onclick="clearAll()">🔥 Clear Everyone</button>
+    <button onclick="loadMessages()">📜 Load Messages</button>
+    <button onclick="loadUsers()">👥 Show Online Users</button>
   </div>
 
-  <div class="messages" id="messages"></div>
-  <div class="typing" id="typingText"></div>
+  <input type="text" id="broadcastMsg" placeholder="Broadcast Message লিখুন...">
+  <button onclick="sendBroadcast()">📢 Broadcast পাঠান</button>
 
-  <input type="text" id="msgInput" placeholder="আপনার মেসেজ লিখুন..." oninput="userTyping()">
-  <button onclick="sendMsg()">📨 পাঠান</button>
-  
-  <div class="clearBtns">
-    <button onclick="clearMyChat()">🧹 Clear Only Me</button>
-    <button onclick="clearEveryone()">🔥 Clear Everyone</button>
-  </div>
+  <div class="msg-box" id="msgList"></div>
 
-  <button class="toggleMode" onclick="toggleDark()">🌙 ডার্ক মোড</button>
-  <button style="background:#2563eb;margin-top:10px;" onclick="logout()">🚪 বের হন</button>
+  <button class="logout" onclick="logout()">🚪 লগআউট</button>
 </div>
-
-<audio id="notifySound" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_ef6a2a3b59.mp3?filename=notification-1-126517.mp3"></audio>
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-  import { getDatabase, ref, push, onValue, remove, set, serverTimestamp, update } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+  import { getDatabase, ref, onValue, remove, push, set, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
-  // 🔥 Firebase Config
+  // 🔥 Firebase Config (একই যেমন ইউজার প্যানেলে আছে)
   const firebaseConfig = {
     apiKey: "AIzaSyDI5sQSiaX71auqXzZeVo_qAg_FKi6ZJLY",
     authDomain: "my-app-a1e05.firebaseapp.com",
@@ -118,157 +85,84 @@
   const app = initializeApp(firebaseConfig);
   const db = getDatabase(app);
 
-  const SECRET = "199234";
-  const codeBox = document.getElementById("codeBox");
-  const nameBox = document.getElementById("nameBox");
-  const chatBox = document.getElementById("chatBox");
-  const messages = document.getElementById("messages");
-  const msgInput = document.getElementById("msgInput");
-  const sound = document.getElementById("notifySound");
-  const typingText = document.getElementById("typingText");
-  const onlineList = document.getElementById("onlineUsers");
+  const ADMIN_EMAIL = "admin@gmail.com";
+  const ADMIN_PASS = "199234";
 
-  let user = localStorage.getItem("smartUser") || "";
-  let typingTimeout;
-  let lastMsgCount = 0;
+  const loginBox = document.getElementById("loginBox");
+  const adminBox = document.getElementById("adminBox");
+  const msgList = document.getElementById("msgList");
 
-  // ===== Auto Login =====
-  if (user) {
-    codeBox.style.display="none";
-    chatBox.style.display="block";
-    setOnline(user);
-    loadMessages();
-    showOnlineUsers();
-    watchTyping();
-  }
-
-  // ===== Secret Code =====
-  window.checkCode = () => {
-    const code = document.getElementById("secretCode").value.trim();
-    if(code === SECRET){
-      codeBox.style.display="none";
-      nameBox.style.display="block";
-    } else alert("❌ ভুল সিক্রেট কোড!");
+  // ===== Login =====
+  window.adminLogin = () => {
+    const email = document.getElementById("adminEmail").value.trim();
+    const pass = document.getElementById("adminPass").value.trim();
+    if(email===ADMIN_EMAIL && pass===ADMIN_PASS){
+      loginBox.style.display="none";
+      adminBox.style.display="block";
+      loadMessages();
+    } else alert("❌ ভুল ইমেইল বা পাসওয়ার্ড!");
   };
-
-  // ===== Set Name =====
-  window.setName = () => {
-    const name = document.getElementById("userName").value.trim();
-    if(!name) return alert("নাম লিখুন!");
-    user = name;
-    localStorage.setItem("smartUser", name);
-    nameBox.style.display="none";
-    chatBox.style.display="block";
-    setOnline(user);
-    loadMessages();
-    showOnlineUsers();
-    watchTyping();
-  };
-
-  // ===== Send Message =====
-  window.sendMsg = async () => {
-    const text = msgInput.value.trim();
-    if(!text) return;
-    const msgRef = ref(db, "messages");
-    await push(msgRef, {user,text,time:new Date().toLocaleTimeString(),createdAt:serverTimestamp()});
-    msgInput.value="";
-    update(ref(db, "typing/"+user), {typing:false});
-  };
-
-  // ===== Typing Indicator =====
-  window.userTyping = () => {
-    update(ref(db, "typing/"+user), {typing:true});
-    clearTimeout(typingTimeout);
-    typingTimeout = setTimeout(()=>update(ref(db,"typing/"+user),{typing:false}),2000);
-  };
-
-  function watchTyping(){
-    const tRef = ref(db,"typing");
-    onValue(tRef,snap=>{
-      let someoneTyping="";
-      snap.forEach(c=>{
-        const d=c.val();
-        if(d.typing && c.key!==user) someoneTyping=`✍️ ${c.key} টাইপ করছে...`;
-      });
-      typingText.innerText=someoneTyping;
-    });
-  }
 
   // ===== Load Messages =====
-  function loadMessages(){
-    const msgRef=ref(db,"messages");
-    onValue(msgRef,snap=>{
-      const total=snap.size;
-      if(total>lastMsgCount && lastMsgCount!==0) sound.play();
-      lastMsgCount=total;
-      messages.innerHTML="";
+  window.loadMessages = () => {
+    const msgRef = ref(db,"messages");
+    onValue(msgRef, snap=>{
+      msgList.innerHTML="";
       snap.forEach(child=>{
-        const key=child.key; const d=child.val();
-        const div=document.createElement("div");
-        div.classList.add("msg");
-        div.classList.add(d.user===user?"me":"other");
-        div.innerHTML=`<div><b>${d.user}:</b> ${d.text}</div><div class="time">${d.time||""}</div>`;
-        if(d.user===user){
-          const del=document.createElement("button");
-          del.innerText="×"; del.className="delBtn";
-          del.onclick=()=>deleteMsg(key);
-          div.appendChild(del);
-        }
-        messages.appendChild(div);
+        const key = child.key;
+        const d = child.val();
+        const div = document.createElement("div");
+        div.className="msg";
+        div.innerHTML = `<b>${d.user}:</b> ${d.text} <br><small>${d.time||""}</small>
+          <button style='float:right;background:#ef4444;color:#fff;border:none;padding:3px 6px;border-radius:4px;cursor:pointer;' onclick='deleteMsg("${key}")'>🗑️</button>`;
+        msgList.appendChild(div);
       });
-      messages.scrollTop=messages.scrollHeight;
     });
-  }
+  };
 
   // ===== Delete Message =====
   window.deleteMsg = async (id)=>{
-    if(confirm("🗑️ এই মেসেজটি মুছে ফেলবেন?")){
+    if(confirm("এই মেসেজটি মুছতে চান?")){
       await remove(ref(db,"messages/"+id));
     }
   };
 
-  // ===== Clear Only Me =====
-  window.clearMyChat = ()=>{if(confirm("🧹 নিজের স্ক্রিন থেকে সব মেসেজ মুছে ফেলবেন?")) messages.innerHTML="";};
-
-  // ===== Clear Everyone =====
-  window.clearEveryone = async ()=>{
-    if(confirm("🔥 সবার জন্য চ্যাট ক্লিয়ার করবেন?")){
+  // ===== Clear All (Everyone) =====
+  window.clearAll = async ()=>{
+    if(confirm("🔥 সব মেসেজ সবার জন্য ডিলিট করতে চান?")){
       await remove(ref(db,"messages"));
-      messages.innerHTML="";
+      alert("✅ সব মেসেজ মুছে ফেলা হয়েছে!");
     }
   };
 
-  // ===== Online Users =====
-  function setOnline(name){
-    const userRef=ref(db,"online/"+name);
-    set(userRef,{online:true,lastSeen:serverTimestamp()});
-    window.addEventListener("beforeunload",()=>remove(userRef));
-  }
+  // ===== Broadcast Message =====
+  window.sendBroadcast = async ()=>{
+    const text = document.getElementById("broadcastMsg").value.trim();
+    if(!text) return alert("ব্রডকাস্ট মেসেজ লিখুন!");
+    const msgRef = ref(db,"messages");
+    await push(msgRef,{user:"🛡️ Admin",text,time:new Date().toLocaleTimeString(),createdAt:serverTimestamp()});
+    document.getElementById("broadcastMsg").value="";
+    alert("✅ ব্রডকাস্ট পাঠানো হয়েছে!");
+  };
 
-  function showOnlineUsers(){
-    const oRef=ref(db,"online");
+  // ===== Show Online Users =====
+  window.loadUsers = ()=>{
+    const oRef = ref(db,"online");
     onValue(oRef,snap=>{
-      onlineList.innerHTML="";
+      msgList.innerHTML="<h4>🟢 অনলাইনে ইউজার:</h4>";
       snap.forEach(child=>{
-        const name=child.key;
-        onlineList.innerHTML+=`<li>🟢 ${name}</li>`;
+        msgList.innerHTML+=`<div class='msg'><b>${child.key}</b></div>`;
       });
     });
-  }
+  };
 
   // ===== Logout =====
   window.logout = ()=>{
-    localStorage.removeItem("smartUser");
-    remove(ref(db,"online/"+user));
-    chatBox.style.display="none";
-    nameBox.style.display="none";
-    codeBox.style.display="block";
-    document.getElementById("secretCode").value="";
-    user="";
+    adminBox.style.display="none";
+    loginBox.style.display="block";
+    document.getElementById("adminEmail").value="";
+    document.getElementById("adminPass").value="";
   };
-
-  // ===== Dark Mode =====
-  window.toggleDark=()=>document.body.classList.toggle("dark");
 </script>
 </body>
 </html>
